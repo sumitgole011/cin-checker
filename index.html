@@ -1,0 +1,103 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CIN Checker — decode any Indian company CIN</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf6ee;color:#1c1917;font-family:Georgia,'Times New Roman',serif}
+main{max-width:820px;margin:0 auto;padding:48px 20px 64px}
+.kicker{letter-spacing:.18em;text-transform:uppercase;font-size:12px;color:#b91c1c;font-family:Helvetica,Arial,sans-serif}
+h1{font-size:56px;margin:8px 0}h2{font-size:28px}.lede{font-size:19px;line-height:1.55;color:#44403c}
+.card{background:#fffdf8;border:1px solid #e7ddcb;border-top:4px solid #b91c1c;padding:24px;margin:28px 0}
+label{font-family:Helvetica,Arial,sans-serif;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.row{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+input,textarea{flex:1;min-width:240px;padding:14px;font-size:18px;font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em;border:1px solid #d6c9ae;background:#fff;color:#1c1917;width:100%}
+button{background:#b91c1c;color:#fff;border:0;padding:14px 24px;font-size:16px;cursor:pointer;font-family:Helvetica,Arial,sans-serif}
+button.ghost{background:#fff;color:#b91c1c;border:1px solid #b91c1c}
+.chip{background:#f3ead8;color:#44403c;padding:6px 10px;font-size:13px;margin:2px}
+.samples{font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#78716c}
+.verdict{font-size:22px;margin:18px 0 6px}.ok{color:#166534}.bad{color:#b91c1c}
+table{width:100%;border-collapse:collapse;font-family:Helvetica,Arial,sans-serif;font-size:15px;margin-top:14px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid #e7ddcb}th{background:#f3ead8}
+.mono{font-family:ui-monospace,Menlo,monospace}.note,footer{color:#78716c;line-height:1.5}
+.err{color:#b91c1c}.warn{color:#92400e}
+@media(max-width:560px){h1{font-size:40px}input{font-size:15px}}
+</style></head><body><main>
+<header><p class="kicker">01 · Corporate Identity Number</p><h1>CIN Checker</h1>
+<p class="lede">Paste a 21-character CIN. We check every part and explain it in plain English — listing status, industry, state, year and company age, ownership type and registration number. If something is wrong, we show every problem at once.</p></header>
+<section class="card"><label for="cin">Single CIN</label>
+<div class="row"><input id="cin" placeholder="U62013MH2023PTC411571" maxlength="40" autocomplete="off" spellcheck="false"><button id="check">Check</button></div>
+<p class="samples">Try:
+<button class="chip" data-cin="U62013MH2023PTC411571">Valid example</button>
+<button class="chip" data-cin="L17110MH1973PLC019786">Listed PLC</button>
+<button class="chip" data-cin=" u72900ka2020ptc123456 ">Lowercase + spaces around it</button>
+<button class="chip" data-cin="X12345ZZ2099ABC000000">Invalid example</button></p>
+<div id="result" aria-live="polite"></div></section>
+<section class="card"><label for="batch">Batch mode — one CIN per line</label>
+<textarea id="batch" rows="6" placeholder="U62013MH2023PTC411571&#10;L17110MH1973PLC019786"></textarea>
+<div class="row"><button id="batchBtn">Check all</button><button id="copyBtn" class="ghost">Copy results</button></div>
+<div id="batchResult" aria-live="polite"></div></section>
+<section><h2>How a CIN is built</h2>
+<table><tr><th>Characters</th><th>Part</th><th>Example</th></tr>
+<tr><td>1</td><td>L = listed, U = unlisted</td><td>U</td></tr>
+<tr><td>2–6</td><td>Industry code</td><td>62013</td></tr>
+<tr><td>7–8</td><td>State of registration</td><td>MH</td></tr>
+<tr><td>9–12</td><td>Year of incorporation</td><td>2023</td></tr>
+<tr><td>13–15</td><td>Ownership type (PTC, PLC, OPC…)</td><td>PTC</td></tr>
+<tr><td>16–21</td><td>Registration number</td><td>411571</td></tr></table>
+<p class="note" id="disclaimer"></p></section>
+<footer>Built by Sumit Gole</footer></main>
+<script>
+const STATES={"AN": "Andaman and Nicobar Islands", "AP": "Andhra Pradesh", "AR": "Arunachal Pradesh", "AS": "Assam", "BR": "Bihar", "CH": "Chandigarh", "CT": "Chhattisgarh", "DN": "Dadra and Nagar Haveli", "DD": "Daman and Diu", "DL": "Delhi", "GA": "Goa", "GJ": "Gujarat", "HR": "Haryana", "HP": "Himachal Pradesh", "JK": "Jammu and Kashmir", "JH": "Jharkhand", "KA": "Karnataka", "KL": "Kerala", "LA": "Ladakh", "LD": "Lakshadweep", "MP": "Madhya Pradesh", "MH": "Maharashtra", "MN": "Manipur", "ML": "Meghalaya", "MZ": "Mizoram", "NL": "Nagaland", "OR": "Odisha", "PY": "Puducherry", "PB": "Punjab", "RJ": "Rajasthan", "SK": "Sikkim", "TN": "Tamil Nadu", "TS": "Telangana", "TR": "Tripura", "UP": "Uttar Pradesh", "UR": "Uttarakhand", "WB": "West Bengal"};
+const OWNERSHIP={"PLC": "Public limited company", "PTC": "Private limited company", "OPC": "One person company", "NPL": "Not-for-profit company", "ULL": "Unlimited liability public company", "ULT": "Unlimited liability private company", "GOC": "Government company", "SGC": "State government company", "FLT": "Foreign company (limited)"};
+const CODE_ONLY=["FLC", "FTC", "GAP", "GAT", "GOI"];
+const NIC={"01": "Agriculture", "10": "Food products", "13": "Textiles", "20": "Chemicals", "21": "Pharmaceuticals", "26": "Electronics / computers", "28": "Machinery", "41": "Construction of buildings", "45": "Motor vehicle trade", "46": "Wholesale trade", "47": "Retail trade", "49": "Land transport", "55": "Accommodation", "56": "Food & beverage service", "58": "Publishing", "59": "Film / media production", "61": "Telecommunications", "62": "Computer programming / IT services", "63": "Information services", "64": "Financial services", "65": "Insurance", "66": "Activities auxiliary to finance", "68": "Real estate", "69": "Legal & accounting", "70": "Management consultancy", "71": "Architecture & engineering", "72": "Scientific research & development", "73": "Advertising & market research", "74": "Other professional / scientific", "75": "Veterinary", "77": "Rental & leasing", "78": "Employment activities", "79": "Travel agency", "80": "Security", "81": "Services to buildings", "82": "Office / business support", "85": "Education", "86": "Human health", "87": "Residential care", "90": "Creative / arts / entertainment", "93": "Sports & recreation", "94": "Membership organisations", "95": "Repair of computers / goods", "96": "Other personal services"};
+const DISCLAIMER="This tool is not affiliated with the MCA (Ministry of Corporate Affairs). It only checks the format and codes inside a CIN. It cannot confirm that a company exists or is active, and it cannot show the company name, directors, address, filings or any other MCA record.";
+const $=id=>document.getElementById(id);let lastText='';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('disclaimer').textContent=DISCLAIMER;
+function checkCin(raw){
+ const cin=(raw||'').trim().toUpperCase(), errors=[],warnings=[],segments=[],now=new Date().getFullYear();
+ const seg=(name,value,meaning,ok,msg='')=>{segments.push({name,value,meaning,ok});if(!ok&&msg)errors.push(msg);};
+ if(!cin)errors.push('Enter a CIN.');
+ if(cin.length!==21)errors.push(`A CIN must be exactly 21 characters. This one has ${cin.length}.`);
+ if(/\s/.test(cin))errors.push('A CIN cannot contain spaces inside it. Remove the spaces and try again.');
+ if(/[^A-Z0-9\s]/.test(cin))errors.push('A CIN can only contain letters and numbers — no punctuation or symbols.');
+ const listing=cin.slice(0,1),industry=cin.slice(1,6),state=cin.slice(6,8),yearS=cin.slice(8,12),ctype=cin.slice(12,15),reg=cin.slice(15,21);
+ seg('Listing status',listing,({L:'Listed company',U:'Unlisted company'})[listing]||'Unknown',listing==='L'||listing==='U','The first character must be L (listed) or U (unlisted).');
+ const indOk=/^\d{5}$/.test(industry),nic=NIC[industry.slice(0,2)]||'Industry code';
+ seg('Industry code',industry,indOk?nic:'Unknown',indOk,'Characters 2 to 6 must be a 5-digit industry code.');
+ if(industry==='00000')warnings.push('Industry code 00000 looks unusual — please double-check the CIN.');
+ seg('State of registration',state,STATES[state]||'Unknown state code',state in STATES,`'${state}' is not a valid state code in characters 7 to 8.`);
+ const yearOk=/^\d{4}$/.test(yearS)&&+yearS>=1850&&+yearS<=now,age=yearOk?now-+yearS:null;
+ let ym='';if(!/^\d{4}$/.test(yearS))ym='Characters 9 to 12 must be the 4-digit year of incorporation.';
+ else if(+yearS>now)ym=`The year ${yearS} is in the future, so it cannot be the incorporation year.`;
+ else if(+yearS<1850)ym=`The year ${yearS} is too early to be an incorporation year.`;
+ seg('Year of incorporation',yearS,yearOk?`Incorporated in ${yearS} — about ${age} year${age!==1?'s':''} old`:'Unknown',yearOk,ym);
+ const typeOk=ctype in OWNERSHIP||CODE_ONLY.includes(ctype),meaning=OWNERSHIP[ctype]||null;
+ seg('Ownership type',ctype,meaning||(typeOk?`Ownership code ${ctype}`:'Unknown ownership code'),typeOk,`'${ctype}' is not a valid ownership code in characters 13 to 15.`);
+ const regOk=/^\d{6}$/.test(reg);
+ seg('Registration number',reg,regOk?`Registration number ${reg}`:'Unknown',regOk,'The last 6 characters must be a 6-digit registration number.');
+ if(reg==='000000')warnings.push('Registration number 000000 looks unusual — please double-check the CIN.');
+ const valid=!errors.length;
+ const summary=valid?`${listing==='L'?'Listed':'Unlisted'} ${meaning?meaning.toLowerCase():'ownership code '+ctype}, registered in ${STATES[state]} in ${yearS} (about ${age} years old), industry code ${industry}.`:'';
+ return{cin,valid,errors,warnings,segments,summary,age_years:age};
+}
+function render(r){
+ let h=`<p class="verdict ${r.valid?'ok':'bad'}">${r.valid?'✓ Valid CIN format':'✗ Invalid CIN'} <span class="mono">${esc(r.cin)}</span></p>`;
+ if(r.summary)h+=`<p>${esc(r.summary)}</p>`;
+ if(r.errors.length){h+='<p><strong>Problems found:</strong></p>';r.errors.forEach(e=>h+=`<p class="err">• ${esc(e)}</p>`);}
+ r.warnings.forEach(e=>h+=`<p class="warn">• ${esc(e)}</p>`);
+ h+='<table><tr><th>Part</th><th>Value</th><th>Meaning</th><th></th></tr>';
+ r.segments.forEach(s=>h+=`<tr><td>${esc(s.name)}</td><td class="mono">${esc(s.value)}</td><td>${esc(s.meaning)}</td><td>${s.ok?'✓':'✗'}</td></tr>`);
+ return h+'</table><p class="note">'+esc(DISCLAIMER)+'</p>';}
+function check(){const v=$('cin').value;if(!v.trim())return;const r=checkCin(v);$('result').innerHTML=render(r);
+ lastText=r.valid?`${r.cin} — ${r.summary}`:`${r.cin} — invalid: ${r.errors.join(' ')}`;}
+$('check').onclick=check;$('cin').addEventListener('keydown',e=>{if(e.key==='Enter')check();});
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{$('cin').value=c.dataset.cin;check();});
+$('batchBtn').onclick=()=>{const lines=$('batch').value.split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean).slice(0,200);
+ if(!lines.length)return;const rs=lines.map(checkCin),vc=rs.filter(r=>r.valid).length;
+ let h=`<p class="verdict">${vc}/${rs.length} valid</p><table><tr><th>CIN</th><th>Result</th><th>Decoded / problems</th></tr>`;
+ rs.forEach(x=>h+=`<tr><td class="mono">${esc(x.cin)}</td><td class="${x.valid?'ok':'bad'}">${x.valid?'✓ Valid':'✗ Invalid'}</td><td>${esc(x.valid?x.summary:x.errors.join(' '))}</td></tr>`);
+ $('batchResult').innerHTML=h+'</table><p class="note">'+esc(DISCLAIMER)+'</p>';
+ lastText=rs.map(x=>`${x.cin}\t${x.valid?'VALID':'INVALID'}\t${x.valid?x.summary:x.errors.join(' ')}`).join('\n');};
+$('copyBtn').onclick=async()=>{if(lastText){await navigator.clipboard.writeText(lastText);$('copyBtn').textContent='Copied ✓';setTimeout(()=>$('copyBtn').textContent='Copy results',1500);}};
+</script></body></html>
