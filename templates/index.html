@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CIN Checker — decode any Indian company CIN</title>
+<link rel="stylesheet" href="/static/style.css"></head><body>
+<main>
+<header><p class="kicker">01 · Corporate Identity Number</p>
+<h1>CIN Checker</h1>
+<p class="lede">Paste a 21-character CIN. We check every part and explain it in plain English — listing status, industry, state, year and company age, ownership type and registration number. If something is wrong, we show every problem at once.</p></header>
+
+<section class="card">
+<label for="cin">Single CIN</label>
+<div class="row"><input id="cin" placeholder="U62013MH2023PTC411571" maxlength="30" autocomplete="off" spellcheck="false">
+<button id="check">Check</button></div>
+<p class="samples">Try:
+<button class="chip" data-cin="U62013MH2023PTC411571">FileSure's own CIN</button>
+<button class="chip" data-cin="L17110MH1973PLC019786">Listed PLC</button>
+<button class="chip" data-cin=" u72900ka2020ptc123456 ">Lowercase + spaces around it</button>
+<button class="chip" data-cin="X12345ZZ2099ABC000000">Invalid example</button></p>
+<div id="result" aria-live="polite"></div>
+</section>
+
+<section class="card">
+<label for="batch">Batch mode — one CIN per line</label>
+<textarea id="batch" rows="6" placeholder="U62013MH2023PTC411571&#10;L17110MH1973PLC019786&#10;not-a-cin"></textarea>
+<div class="row"><button id="batchBtn">Check all</button>
+<button id="copyBtn" class="ghost">Copy results</button></div>
+<div id="batchResult" aria-live="polite"></div>
+</section>
+
+<section class="how"><h2>How a CIN is built</h2>
+<table><tr><th>Positions</th><th>Segment</th><th>Example</th></tr>
+<tr><td>1</td><td>L = listed, U = unlisted</td><td>U</td></tr>
+<tr><td>2–6</td><td>NIC industry code</td><td>62013</td></tr>
+<tr><td>7–8</td><td>State of registration</td><td>MH</td></tr>
+<tr><td>9–12</td><td>Year of incorporation</td><td>2023</td></tr>
+<tr><td>13–15</td><td>Ownership type (PTC, PLC, OPC…)</td><td>PTC</td></tr>
+<tr><td>16–21</td><td>RoC registration number</td><td>411571</td></tr></table>
+<p class="note">This tool is not affiliated with the MCA (Ministry of Corporate Affairs). It only checks the format and codes inside a CIN. It cannot confirm that a company exists or is active, and it cannot show the company name, directors, address, filings or any other MCA record.</p>
+</section>
+<footer>Built by Sumit Gole · Python + Flask</footer>
+</main><script src="/static/app.js"></script></body></html>
